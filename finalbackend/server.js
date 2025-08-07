@@ -14,7 +14,25 @@ const SECRET_KEY = 'wmdd-4950-cloud-security-final-2025';
 //Add a middleware function to validate JWT token using the specified SECRET_KEY, and apply it to protect the /private endpoint.
 
 
-app.get('/private', (req, res) => {
+function validateJWT(req, res, next) {
+    const authHeader = req.headers['authorization'];
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ message: "Unauthorized - Invalid Token" });
+    }
+
+    const token = authHeader.split(' ')[1];
+
+    jwt.verify(token, SECRET_KEY, (err, decoded) => {
+        if (err) {
+            return res.status(401).json({ message: "Unauthorized - Invalid Token" });
+        }
+
+        req.user = decoded; 
+        next();
+    });
+}
+app.get('/private', validateJWT,(req, res) => {
   return  res.status(200).json({ message: "Welcome! You are accessing private data"});
 });
 
@@ -37,3 +55,5 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(4050, () => console.log('Server running on port 4050 - http://localhost:4050'));
+
+
